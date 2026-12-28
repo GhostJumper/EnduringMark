@@ -214,6 +214,55 @@ wheels = [
 ]
 
 [[package]]
+name = "enduringmark"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "fastapi" },
+    { name = "numpy" },
+    { name = "opencv-python" },
+    { name = "pillow" },
+    { name = "pillow-heif" },
+    { name = "python-multipart" },
+    { name = "scipy" },
+    { name = "torch" },
+    { name = "torchvision" },
+    { name = "trustmark" },
+    { name = "typer" },
+    { name = "uvicorn" },
+    { name = "videoseal" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "httpx" },
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.115" },
+    { name = "numpy", specifier = ">=1.26" },
+    { name = "opencv-python", specifier = ">=4.10" },
+    { name = "pillow", specifier = ">=11.3" },
+    { name = "pillow-heif", specifier = ">=0.18" },
+    { name = "python-multipart", specifier = ">=0.0.12" },
+    { name = "scipy", specifier = ">=1.13" },
+    { name = "torch", specifier = ">=2.6,<2.9", index = "https://download.pytorch.org/whl/cu126" },
+    { name = "torchvision", specifier = ">=0.21", index = "https://download.pytorch.org/whl/cu126" },
+    { name = "trustmark", specifier = "==0.9.2" },
+    { name = "typer", specifier = ">=0.12" },
+    { name = "uvicorn", specifier = ">=0.30" },
+    { name = "videoseal", git = "https://github.com/facebookresearch/videoseal?rev=f12875a9b5e711e0c6e2dc3a22aca18231ce4a1a" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pytest", specifier = ">=8" },
+]
+
+[[package]]
 name = "fastapi"
 version = "0.169.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1646,55 +1695,6 @@ dependencies = [
     { name = "torch" },
     { name = "tqdm" },
     { name = "transformers" },
-]
-
-[[package]]
-name = "watermark"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "fastapi" },
-    { name = "numpy" },
-    { name = "opencv-python" },
-    { name = "pillow" },
-    { name = "pillow-heif" },
-    { name = "python-multipart" },
-    { name = "scipy" },
-    { name = "torch" },
-    { name = "torchvision" },
-    { name = "trustmark" },
-    { name = "typer" },
-    { name = "uvicorn" },
-    { name = "videoseal" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "httpx" },
-    { name = "pytest" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = ">=0.115" },
-    { name = "numpy", specifier = ">=1.26" },
-    { name = "opencv-python", specifier = ">=4.10" },
-    { name = "pillow", specifier = ">=11.3" },
-    { name = "pillow-heif", specifier = ">=0.18" },
-    { name = "python-multipart", specifier = ">=0.0.12" },
-    { name = "scipy", specifier = ">=1.13" },
-    { name = "torch", specifier = ">=2.6,<2.9", index = "https://download.pytorch.org/whl/cu126" },
-    { name = "torchvision", specifier = ">=0.21", index = "https://download.pytorch.org/whl/cu126" },
-    { name = "trustmark", specifier = "==0.9.2" },
-    { name = "typer", specifier = ">=0.12" },
-    { name = "uvicorn", specifier = ">=0.30" },
-    { name = "videoseal", git = "https://github.com/facebookresearch/videoseal?rev=f12875a9b5e711e0c6e2dc3a22aca18231ce4a1a" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "httpx", specifier = ">=0.27" },
-    { name = "pytest", specifier = ">=8" },
 ]
 
 [[package]]

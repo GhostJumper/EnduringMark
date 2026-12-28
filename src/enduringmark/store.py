@@ -17,7 +17,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def default_home() -> Path:
-    return Path(os.environ.get("WATERMARK_HOME") or PROJECT_ROOT / "data")
+    home = os.environ.get("ENDURINGMARK_HOME") or os.environ.get("WATERMARK_HOME")
+    return Path(home) if home else PROJECT_ROOT / "data"
 
 
 @dataclass(frozen=True)

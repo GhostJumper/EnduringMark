@@ -5,12 +5,13 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from watermark.imaging import ImageError, load_image
-from watermark.payload import match_pixelseal, new_id, pixelseal_bits, read_trustmark_bits, trustmark_bits
-from watermark.pipeline import Settings
-from watermark.store import Store
-from watermark.visible import VisibleSettings, apply_visible, font_px
-from watermark.web import create_app
+from enduringmark.engines import pick_device
+from enduringmark.imaging import ImageError, load_image
+from enduringmark.payload import match_pixelseal, new_id, pixelseal_bits, read_trustmark_bits, trustmark_bits
+from enduringmark.pipeline import Settings
+from enduringmark.store import Store
+from enduringmark.visible import VisibleSettings, apply_visible, font_px
+from enduringmark.web import create_app
 
 KEY = b"k" * 32
 
@@ -82,6 +83,26 @@ def test_store_refuses_new_key_for_existing_database(tmp_path):
     (tmp_path / "secret.key").unlink()
     with pytest.raises(RuntimeError, match="Restore the key"):
         Store(tmp_path)
+
+
+def test_home_override_keeps_existing_key(tmp_path, monkeypatch):
+    key = Store(tmp_path).key
+    monkeypatch.delenv("ENDURINGMARK_HOME", raising=False)
+    monkeypatch.setenv("WATERMARK_HOME", str(tmp_path))
+    assert Store().key == key
+
+    monkeypatch.setenv("ENDURINGMARK_HOME", str(tmp_path))
+    monkeypatch.setenv("WATERMARK_HOME", str(tmp_path / "other"))
+    assert Store().key == key
+    assert not (tmp_path / "other").exists()
+
+
+def test_device_override_takes_precedence_over_legacy_setting(monkeypatch):
+    monkeypatch.delenv("ENDURINGMARK_DEVICE", raising=False)
+    monkeypatch.setenv("WATERMARK_DEVICE", "cuda:1")
+    assert str(pick_device()) == "cuda:1"
+    monkeypatch.setenv("ENDURINGMARK_DEVICE", "cpu")
+    assert str(pick_device()) == "cpu"
 
 
 def test_settings_reject_invalid_values():

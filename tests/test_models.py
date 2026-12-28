@@ -8,13 +8,13 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from watermark.align import Suspect
-from watermark.engines import Engines
-from watermark.imaging import encode_image, load_image
-from watermark.pipeline import Settings, Watermarker
-from watermark.robustness import attack_image
-from watermark.store import Store
-from watermark.visible import VisibleSettings
+from enduringmark.align import Suspect
+from enduringmark.engines import Engines
+from enduringmark.imaging import encode_image, load_image
+from enduringmark.pipeline import Settings, Watermarker
+from enduringmark.robustness import attack_image
+from enduringmark.store import Store
+from enduringmark.visible import VisibleSettings
 
 pytestmark = pytest.mark.models
 

@@ -106,7 +106,7 @@ def attack_image(rgb: np.ndarray, attack: str) -> bytes:
 
 def run(images: Iterable[tuple[str, bytes]], settings: Settings, engines: Engines) -> Iterator[Outcome]:
     """Uses a temporary database, so tests never touch the real one."""
-    with tempfile.TemporaryDirectory(prefix="watermark-test-") as folder:
+    with tempfile.TemporaryDirectory(prefix="enduringmark-test-") as folder:
         marker = Watermarker(Store(Path(folder)), engines)
         protected = [(name, marker.protect(data, settings, name=name)) for name, data in images]
         for name, result in protected:

@@ -1,10 +1,23 @@
+# Local Python environment and build artifacts
 .venv/
 __pycache__/
 *.pyc
 .pytest_cache/
-# Secret key, database and downloaded models
+/build/
+/dist/
+*.egg-info/
+
+# Private data, including custom ENDURINGMARK_HOME locations
 /data/
+secret.key
+watermarks.db*
+pixelseal_*.pth
+pixelseal_*.part
+.env
+.env.*
+
+# Local inputs, protected copies and test results
+/photos/
+/testfiles/
 /output/
 /reports/
-# Private photos
-/testfiles/

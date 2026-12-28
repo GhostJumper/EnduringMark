@@ -20,7 +20,8 @@ PIXELSEAL_BASE_SCALE = 0.2
 
 
 def pick_device() -> torch.device:
-    return torch.device(os.environ.get("WATERMARK_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu"))
+    device = os.environ.get("ENDURINGMARK_DEVICE") or os.environ.get("WATERMARK_DEVICE")
+    return torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
 
 
 class TrustMarkLayer:

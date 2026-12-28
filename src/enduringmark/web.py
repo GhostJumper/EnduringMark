@@ -50,7 +50,7 @@ def create_app(store: Store | None = None, engines: Engines | None = None, outpu
     previews: OrderedDict[str, np.ndarray] = OrderedDict()
     preview_lock = threading.Lock()
 
-    app = FastAPI(title="Watermark", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="EnduringMark", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 
     @app.middleware("http")

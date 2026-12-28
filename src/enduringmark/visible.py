@@ -18,7 +18,7 @@ COLOR_MODES = ("auto", "contrast", "black", "white")
 @dataclass(frozen=True)
 class VisibleSettings:
     enabled: bool = True
-    text: str = "© GhostJumper"
+    text: str = "EnduringMark"
     opacity: float = 0.08
     size: float = 0.045  # font size as a fraction of the image's short side
     angle: float = 30.0  # degrees, counter-clockwise

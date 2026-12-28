@@ -23,7 +23,7 @@ from .store import PROJECT_ROOT, Store  # noqa: E402
 from .visible import VisibleSettings  # noqa: E402
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, pretty_exceptions_show_locals=False,
-                  help="Protect images with a visible text pattern, TrustMark and PixelSeal.")
+                  help="EnduringMark: protect and verify images with visible text, TrustMark and PixelSeal.")
 
 DEFAULTS, VISIBLE = Settings(), VisibleSettings()
 Text = Annotated[str, typer.Option(help="Visible text")]
