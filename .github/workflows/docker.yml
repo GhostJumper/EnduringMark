@@ -1,0 +1,135 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  # Without a queue, GitHub replaces an earlier pending push with the next one.
+  queue: max
+
+env:
+  IMAGE: unrea1/enduringmark
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      released: ${{ steps.plan.outputs.released }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/version.py >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [test, version]
+    if: needs.version.outputs.released != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - accelerator: cpu
+            platforms: linux/amd64,linux/arm64
+            suffix: ""
+          - accelerator: cuda
+            platforms: linux/amd64
+            suffix: -cuda
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        if: matrix.accelerator == 'cpu'
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.event_name == 'push'
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: type=raw,value=sha-${{ github.sha }}${{ matrix.suffix }}
+          labels: |
+            org.opencontainers.image.version=${{ needs.version.outputs.version || 'pr' }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: ${{ matrix.platforms }}
+          build-args: |
+            ACCELERATOR=${{ matrix.accelerator }}
+            VERSION=${{ needs.version.outputs.version }}
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=enduringmark-${{ matrix.accelerator }}
+          cache-to: type=gha,scope=enduringmark-${{ matrix.accelerator }},mode=max
+          provenance: mode=max
+          sbom: true
+
+  release:
+    needs: [version, build]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recheck tags in case only failed jobs were re-run
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_VERSION: ${{ env.VERSION }}
+        run: python3 .github/version.py >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Publish both images and the matching GitHub release
+        if: steps.check.outputs.released != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAGGED: ${{ steps.check.outputs.tagged }}
+          LATEST: ${{ steps.check.outputs.latest }}
+        run: |
+          if [[ "$TAGGED" != true ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" --silent \
+              -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA"
+          fi
+          cpu=(-t "$IMAGE:$VERSION")
+          cuda=(-t "$IMAGE:$VERSION-cuda")
+          if [[ "$LATEST" == true ]]; then
+            cpu+=(-t "$IMAGE:latest" -t "$IMAGE:${VERSION%.*}" -t "$IMAGE:${VERSION%%.*}")
+            cuda+=(-t "$IMAGE:cuda" -t "$IMAGE:${VERSION%.*}-cuda" -t "$IMAGE:${VERSION%%.*}-cuda")
+          fi
+          docker buildx imagetools create "${cpu[@]}" "$IMAGE:sha-$GITHUB_SHA"
+          docker buildx imagetools create "${cuda[@]}" "$IMAGE:sha-$GITHUB_SHA-cuda"
+          gh release create "v$VERSION" --verify-tag --generate-notes --latest="$LATEST" \
+            --notes "Docker Hub: \`$IMAGE:$VERSION\` (CPU) and \`$IMAGE:$VERSION-cuda\` (NVIDIA)."

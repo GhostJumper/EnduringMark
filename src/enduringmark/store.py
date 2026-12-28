@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .payload import new_id
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(os.environ.get("ENDURINGMARK_ROOT") or Path(__file__).resolve().parents[2])
 
 
 def default_home() -> Path:

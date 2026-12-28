@@ -1,0 +1,11 @@
+services:
+  enduringmark:
+    image: unrea1/enduringmark:${ENDURINGMARK_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - enduringmark-data:/data
+
+volumes:
+  enduringmark-data:

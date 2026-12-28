@@ -6,6 +6,8 @@ Your images stay on your computer, and the originals are never modified.
 
 ## Quick start
 
+To run without installing Python or Git, see [Docker](#docker).
+
 Install [Git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 Clone the repository and run these commands from its root:
 
@@ -18,11 +20,47 @@ The browser opens at <http://127.0.0.1:8765>. In **Protect**, choose a photo, ch
 your own credit and enter `Anna; Ben` to make two copies. Open **Verify** and select one of the saved
 files to see its ID, recipient and original reference image. Press `Ctrl+C` in the terminal to stop the app.
 
-- The lockfile targets **Python 3.12 on x86-64 Windows and Linux**. uv can install Python for you.
+- The default installation targets **Python 3.12 on x86-64 Windows and Linux**. uv can install Python for you.
 - PyTorch uses an NVIDIA GPU when available; otherwise it runs on the CPU. The CUDA-enabled dependencies
-  take several GB even on a CPU-only machine.
+  take several GB. For CPU only, including on Linux ARM64, use `uv sync --locked --no-group cuda --group cpu`
+  and `uv run --no-sync enduringmark web` instead.
 - The first operation that uses the models downloads about 1.3 GB in addition to the dependencies.
   About 0.4 GB of model weights remain on disk.
+
+## Docker
+
+Save [compose.yaml](compose.yaml) in a folder and run the following command there with Docker running
+Linux containers. This uses the [Docker Hub image](https://hub.docker.com/r/unrea1/enduringmark) for
+**AMD64 or ARM64 CPUs**.
+
+```sh
+docker compose up -d
+```
+
+For **NVIDIA GPUs on AMD64**, also save [compose.cuda.yaml](compose.cuda.yaml) in the same folder.
+Use Docker Compose 2.30 or newer and a Docker host with NVIDIA GPU support, then run this instead:
+
+```sh
+docker compose -f compose.yaml -f compose.cuda.yaml up -d
+```
+
+Open <http://127.0.0.1:8765> manually. The app has no login, so keep the port bound to localhost.
+Add `--pull always` to the same command to update. To pin a release, set `ENDURINGMARK_TAG=0.1.1`
+or `ENDURINGMARK_TAG=0.1.1-cuda` in a `.env` file next to the Compose files.
+
+Both variants use the same project-scoped `enduringmark-data` volume at `/data`. It holds the key,
+database, generated copies (`/data/output`) and models (`/data/models`, about 1.3 GB downloaded on
+first use). This volume is separate from a native installation. Back up `/data/secret.key` and
+`/data/watermarks.db` together.
+`docker compose down` keeps the volume; **`docker compose down -v` deletes it**.
+
+To build locally from a checkout, choose one of these commands and set `ENDURINGMARK_TAG` to `local`
+or `local-cuda` before running the corresponding Compose command above:
+
+```sh
+docker build -t unrea1/enduringmark:local .
+docker build --build-arg ACCELERATOR=cuda -t unrea1/enduringmark:local-cuda .
+```
 
 ## Command line
 
@@ -84,6 +122,7 @@ This permanently removes that entry and its reference image, not your image file
 PixelSeal can no longer match that copy, but TrustMark may still read its ID.
 
 Set `ENDURINGMARK_HOME` to keep the data directory elsewhere or `ENDURINGMARK_DEVICE=cpu` to force CPU use.
+`ENDURINGMARK_ROOT` changes the parent of `output/`, `reports/` and the default `data/` directory.
 If upgrading, keep your existing data directory. The `watermark` command and the `WATERMARK_HOME` and
 `WATERMARK_DEVICE` settings still work; the new settings take precedence.
 
@@ -96,6 +135,27 @@ uv run --locked pytest                  # includes real-model tests on generated
 
 GitHub Actions runs the fast checks on pushes and pull requests. When reporting an issue, use a synthetic
 image and remove private filenames, recipients and notes from any output you share.
+
+### Publishing Docker releases
+
+Create `unrea1/enduringmark` on Docker Hub. In the GitHub repository, open
+**Settings > Secrets and variables > Actions** and add:
+
+- Variable `DOCKERHUB_USERNAME`: `unrea1`
+- Secret `DOCKERHUB_TOKEN`: a Docker Hub access token with read/write permission
+
+Allow GitHub Actions to create tags and releases.
+
+The [Docker workflow](.github/workflows/docker.yml) builds pull requests without publishing. Every
+successful push to `main`, including a merged pull request, releases the next patch after the highest
+stable `vX.Y.Z` Git tag or the project version, starting at `v0.1.1`. It tags the triggering commit and
+creates a GitHub release without committing a version bump. Re-running an already released commit
+does not create another version.
+
+| Image | Rolling tags | Example pinned tags |
+|---|---|---|
+| CPU | `latest`, `0.1`, `0` | `0.1.1`, `sha-<commit>` |
+| NVIDIA CUDA 12.6 | `cuda`, `0.1-cuda`, `0-cuda` | `0.1.1-cuda`, `sha-<commit>-cuda` |
 
 ## License
 

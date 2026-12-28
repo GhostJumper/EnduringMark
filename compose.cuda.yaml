@@ -1,0 +1,4 @@
+services:
+  enduringmark:
+    image: unrea1/enduringmark:${ENDURINGMARK_TAG:-cuda}
+    gpus: all
