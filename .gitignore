@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Secret key, database and downloaded models
+/data/
+/output/
+/reports/
+# Private photos
+/testfiles/

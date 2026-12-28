@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watermark</title>
+<style>
+:root { color-scheme: light dark; --bg:#f5f6f8; --card:#fff; --text:#1c2128; --muted:#5d6673; --line:#d9dde3; --accent:#2459d3; --ok:#137a3e; --warn:#96600a; --bad:#b3261e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14171c; --card:#1d2128; --text:#e7eaef; --muted:#9aa4b2; --line:#343b46; --accent:#7da2ff; --ok:#5fd08d; --warn:#e6b254; --bad:#ff8a80; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, sans-serif; }
+header { display:flex; flex-wrap:wrap; gap:8px 24px; align-items:center; padding:12px 24px; background:var(--card); border-bottom:1px solid var(--line); }
+h1 { font-size:18px; margin:0; } h2 { font-size:16px; margin:0 0 12px; }
+nav { display:flex; flex-wrap:wrap; gap:4px; }
+nav button { background:none; color:var(--text); border:0; border-radius:6px; padding:8px 12px; }
+nav button[aria-selected=true] { background:var(--accent); color:var(--card); }
+main { padding:24px; max-width:1500px; margin:auto; }
+[hidden] { display:none !important; }
+.split { display:grid; grid-template-columns:340px minmax(0,1fr); gap:20px; align-items:start; }
+@media (max-width:900px) { .split { grid-template-columns:minmax(0,1fr); } main { padding:12px; } }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+label { display:block; margin:10px 0 4px; } label output { float:right; color:var(--muted); }
+input[type=text], select { width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--text); font:inherit; }
+input[type=range] { width:100%; accent-color:var(--accent); }
+input[type=file] { max-width:100%; font:inherit; }
+.check { display:flex; gap:8px; align-items:center; }
+button { font:inherit; cursor:pointer; }
+button.main { background:var(--accent); color:var(--card); border:0; border-radius:8px; padding:10px 16px; font-weight:600; width:100%; margin-top:14px; }
+button:disabled { opacity:.5; cursor:default; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.preview { max-width:100%; border-radius:8px; display:block; } .hint { color:var(--muted); font-size:13px; margin:4px 0; }
+.scroll { overflow-x:auto; } table { border-collapse:collapse; width:100%; } th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+.ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+.pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; } .pair img { max-width:100%; max-height:420px; border-radius:8px; }
+a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Watermark</h1>
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="protect" aria-selected="true">Protect</button>
+    <button role="tab" data-tab="verify" aria-selected="false">Verify</button>
+    <button role="tab" data-tab="test" aria-selected="false">Robustness test</button>
+    <button role="tab" data-tab="records" aria-selected="false">History</button>
+  </nav>
+</header>
+<main>
+  <section id="protect" class="split">
+    <form id="settings">
+      <div class="card">
+        <h2>Images</h2>
+        <input type="file" id="files" accept="image/*,.heic,.heif" multiple aria-label="Images to protect">
+        <p class="hint">Originals are never changed.</p>
+        <label for="recipient">Recipient (optional)</label><input type="text" id="recipient" placeholder="Anna; Ben" maxlength="500">
+        <p class="hint">Separate names with ; to make one traceable copy each.</p>
+        <label for="note">Private note (optional)</label><input type="text" id="note" maxlength="1000">
+      </div>
+      <div class="card">
+        <h2>Visible text</h2>
+        <label class="check"><input type="checkbox" id="enabled"> Show visible text</label>
+        <label for="text">Text</label><input type="text" id="text" maxlength="200">
+        <label for="opacity">Opacity <output></output></label><input type="range" id="opacity" min="0.01" max="0.6" step="0.01">
+        <label for="size">Size <output></output></label><input type="range" id="size" min="0.015" max="0.2" step="0.005">
+        <label for="angle">Angle <output></output></label><input type="range" id="angle" min="-90" max="90" step="1">
+        <label for="spacing">Spacing <output></output></label><input type="range" id="spacing" min="0.2" max="4" step="0.1">
+        <label for="colorMode">Colour</label>
+        <select id="colorMode"><option value="auto">Black or white, per area</option><option value="contrast">Most different colour, per area</option><option value="black">Black</option><option value="white">White</option><option value="custom">Custom</option></select>
+        <input type="color" id="customColor" value="#ff8800" aria-label="Custom colour" hidden>
+      </div>
+      <div class="card">
+        <h2>Invisible marks</h2>
+        <label for="trustmark">TrustMark strength <output></output></label><input type="range" id="trustmark" min="0" max="2" step="0.1">
+        <label for="pixelseal">PixelSeal strength <output></output></label><input type="range" id="pixelseal" min="0" max="3" step="0.1">
+        <p class="hint">0 turns a mark off. Higher survives more edits but may become visible.</p>
+        <label for="format">Save as</label>
+        <select id="format"><option value="keep">Same format</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option></select>
+        <button class="main" id="run" disabled>Protect images</button>
+      </div>
+    </form>
+    <div>
+      <div class="card"><h2>Preview</h2><p class="hint" id="previewHint" aria-live="polite">Select an image to see the visible text live. Invisible marks are added when you save.</p><img id="preview" class="preview" alt="Preview with visible watermark" hidden></div>
+      <div class="card" id="resultsCard" hidden><h2>Saved images</h2><p id="progress" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>File</th><th>Recipient</th><th>ID</th><th>Notes</th></tr></thead><tbody id="results"></tbody></table></div></div>
+    </div>
+  </section>
+
+  <section id="verify" hidden>
+    <div class="card"><h2>Check an image</h2><input type="file" id="suspect" accept="image/*,.heic,.heif" aria-label="Image to check"><p class="hint">Works on cropped, resized or converted copies.</p></div>
+    <div class="card" id="verdict" aria-live="polite" hidden></div>
+  </section>
+
+  <section id="test" hidden>
+    <div class="card"><h2>Test an original</h2><input type="file" id="testFile" accept="image/*,.heic,.heif" aria-label="Original to test"><p class="hint">Uses your settings from the Protect tab. Test copies are not saved.</p><button class="main" id="runTest" disabled>Run test</button><p id="testStatus" aria-live="polite"></p></div>
+    <div class="card scroll" id="testCard" hidden><table><thead><tr><th>Edit</th><th>ID confirmed</th><th>TrustMark</th><th>PixelSeal</th><th>Copy comparison</th><th>Visible text</th></tr></thead><tbody id="testRows"></tbody></table></div>
+  </section>
+
+  <section id="records" hidden>
+    <div class="card scroll"><h2>History</h2><table><thead><tr><th>ID</th><th>Created</th><th>Source</th><th>Recipient</th><th>Note</th></tr></thead><tbody id="recordRows"></tbody></table></div>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
