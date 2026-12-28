@@ -56,7 +56,7 @@ def create_app(store: Store | None = None, engines: Engines | None = None, outpu
     @app.middleware("http")
     async def guard(request: Request, call_next):
         # Other websites cannot send this header without a CORS permission, which is never granted.
-        if request.method == "POST" and request.headers.get("x-watermark") != "1":
+        if request.method in {"POST", "DELETE"} and request.headers.get("x-watermark") != "1":
             return JSONResponse({"detail": "Request blocked"}, 403)
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -131,6 +131,11 @@ def create_app(store: Store | None = None, engines: Engines | None = None, outpu
     @app.get("/api/records")
     def records():
         return [asdict(r) | {"image_id": format_id(r.image_id)} for r in marker.store.list(200)]
+
+    @app.delete("/api/records/{image_id}", status_code=204)
+    def delete_record(image_id: str):
+        if not marker.store.remove(parse_id(image_id)):
+            raise HTTPException(404, "Unknown ID")
 
     @app.get("/api/reference/{image_id}")
     def reference(image_id: str):

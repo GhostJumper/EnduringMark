@@ -259,6 +259,8 @@ class Watermarker:
         copies, best = self.store.copies(record.source_sha256), LayerResult()
         for image_id in copies:
             copy = self.store.get(image_id)
+            if copy is None:  # Deleted from History while comparing copies.
+                continue
             settings = Settings.from_dict(copy.settings)
             if not (settings.trustmark or settings.pixelseal):
                 continue

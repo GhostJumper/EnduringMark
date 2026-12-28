@@ -124,3 +124,25 @@ def test_web_blocks_other_sites_and_path_traversal(tmp_path):
     assert ok.status_code == 200 and ok.headers["content-type"] == "image/jpeg"
     bad = client.post("/api/preview", data={"token": token, "settings": '{"pixelseal": 99}'}, headers=headers)
     assert bad.status_code == 422
+
+
+def test_web_delete_removes_only_the_selected_copy_and_reference(tmp_path):
+    store = Store(tmp_path / "data")
+    for recipient in ("Anna", "Ben"):
+        store.add(source_name="photo.jpg", source_sha256="same-source", recipient=recipient, note="",
+                  size=(100, 100), settings={}, reference=b"reference")
+    client = TestClient(create_app(store, output=tmp_path / "out"))
+    selected, other = client.get("/api/records").json()
+    path = f"/api/records/{selected['image_id']}"
+    reference = f"/api/reference/{selected['image_id']}"
+    headers = {"X-Watermark": "1"}
+
+    assert client.delete(path).status_code == 403
+    assert client.delete("/api/records/not-an-id", headers=headers).status_code == 422
+    assert client.get(reference).content == b"reference"
+
+    assert client.delete(path, headers=headers).status_code == 204
+    assert client.get("/api/records").json() == [other]
+    assert client.get(reference).status_code == 404
+    assert client.get(f"/api/reference/{other['image_id']}").content == b"reference"
+    assert client.delete(path, headers=headers).status_code == 404

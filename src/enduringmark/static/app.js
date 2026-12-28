@@ -6,11 +6,10 @@ const units = {
 };
 let token = null, previewTimer = null, previewRun = 0;
 
-async function api(path, fields) {
-  const options = {};
+async function api(path, fields, method = fields ? "POST" : "GET") {
+  const options = { method };
+  if (method !== "GET") options.headers = { "X-Watermark": "1" };
   if (fields) {
-    options.method = "POST";
-    options.headers = { "X-Watermark": "1" };
     options.body = new FormData();
     for (const [name, value] of Object.entries(fields)) options.body.append(name, value);
   }
@@ -192,12 +191,52 @@ $("runTest").addEventListener("click", async () => {
   $("runTest").disabled = false;
 });
 
-async function loadRecords() {
-  const rows = await (await api("/api/records")).json();
-  $("recordRows").replaceChildren();
-  for (const r of rows) {
-    const row = $("recordRows").insertRow();
+async function deleteRecord(record, button) {
+  const id = record.image_id;
+  const copy = record.recipient ? `${record.source_name} for ${record.recipient}` : record.source_name;
+  if (!window.confirm(`Permanently delete history entry ${id} (${copy})?\n\n` +
+    "This removes the record and its reference image. PixelSeal will no longer match this copy. Your image files are kept.")) return;
+
+  button.disabled = true;
+  try {
+    await api(`/api/records/${id}`, null, "DELETE");
+  } catch (error) {
+    button.disabled = false;
+    $("recordStatus").className = "bad";
+    $("recordStatus").textContent = `Could not delete ${id}: ${error.message}`;
+    return;
+  }
+  await loadRecords(`Deleted entry ${id}.`);
+}
+
+let recordsRun = 0;
+async function loadRecords(message = "") {
+  const run = ++recordsRun;
+  const body = $("recordRows"), status = $("recordStatus");
+  body.replaceChildren();
+  status.className = "hint";
+  status.textContent = message || "Loading history…";
+  let records;
+  try {
+    records = await (await api("/api/records")).json();
+  } catch (error) {
+    if (run !== recordsRun) return;
+    status.className = "bad";
+    status.textContent = `${message} Could not load history: ${error.message}`.trim();
+    return;
+  }
+  if (run !== recordsRun) return;
+  status.textContent = records.length ? message : `${message} No history entries.`.trim();
+  for (const r of records) {
+    const row = body.insertRow();
     for (const value of [r.image_id, new Date(r.created_at).toLocaleString(), r.source_name, r.recipient || "–", r.note || "–"]) cell(row, value);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "delete";
+    button.textContent = "Delete";
+    button.setAttribute("aria-label", `Delete entry ${r.image_id}`);
+    button.addEventListener("click", () => deleteRecord(r, button));
+    cell(row, button);
   }
 }
 

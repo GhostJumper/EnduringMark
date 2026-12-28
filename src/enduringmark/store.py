@@ -89,9 +89,9 @@ class Store:
                 except sqlite3.IntegrityError:
                     continue
 
-    def remove(self, image_id: int) -> None:
+    def remove(self, image_id: int) -> bool:
         with closing(self._connect()) as db, db:
-            db.execute("DELETE FROM images WHERE id = ?", (image_id,))
+            return db.execute("DELETE FROM images WHERE id = ?", (image_id,)).rowcount == 1
 
     def ids(self) -> list[int]:
         with closing(self._connect()) as db:

@@ -79,6 +79,10 @@ Back up these two files together and keep them private:
 Recipient names appear in output filenames, for example `photo_Anna_1234ABCD.jpg`. Rename the file
 before sharing if the label is private. Renaming does not change the embedded marks.
 
+To remove a copy from the database, open **History**, choose **Delete** on its row and confirm.
+This permanently removes that entry and its reference image, not your image files or secret key.
+PixelSeal can no longer match that copy, but TrustMark may still read its ID.
+
 Set `ENDURINGMARK_HOME` to keep the data directory elsewhere or `ENDURINGMARK_DEVICE=cpu` to force CPU use.
 If upgrading, keep your existing data directory. The `watermark` command and the `WATERMARK_HOME` and
 `WATERMARK_DEVICE` settings still work; the new settings take precedence.
